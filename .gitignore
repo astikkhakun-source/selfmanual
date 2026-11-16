@@ -18,3 +18,7 @@ exports/pdf/
 .vscode/
 .idea/
 .DS_Store
+
+# Scratch & local temp
+scratch/
+

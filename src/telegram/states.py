@@ -18,3 +18,10 @@ class SupportFSM(StatesGroup):
 class AdminReplyFSM(StatesGroup):
     waiting_for_admin_reply = State()
 
+
+class BroadcastFSM(StatesGroup):
+    waiting_for_media = State()
+    waiting_for_text = State()
+    waiting_for_button_title = State()
+    waiting_for_button_url = State()
+

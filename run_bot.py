@@ -8,6 +8,7 @@ from sqlalchemy import text
 from src.core.config import settings
 from src.db.base import engine, Base
 from src.telegram.handlers.assessment import router as assessment_router
+from src.telegram.handlers.broadcast import router as broadcast_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -38,6 +39,7 @@ async def main():
         default=DefaultBotProperties(parse_mode=ParseMode.HTML)
     )
     dp = Dispatcher()
+    dp.include_router(broadcast_router)
     dp.include_router(assessment_router)
 
     # 2. Delete any old webhooks so polling works immediately

@@ -114,6 +114,7 @@ def get_admin_dashboard_keyboard(forwarding_enabled: bool = True) -> InlineKeybo
     """Inline control dashboard for admins."""
     fwd_status = "🟢 ВКЛ" if forwarding_enabled else "🔴 ВЫКЛ"
     buttons = [
+        [InlineKeyboardButton(text="📢 Рассылка по пользователям", callback_data="admin:broadcast:menu")],
         [InlineKeyboardButton(text=f"📫 Дублирование отчётов: {fwd_status}", callback_data="admin:toggle_forwarding")],
         [InlineKeyboardButton(text="🎟 Управление промокодами", callback_data="admin:promos")],
         [InlineKeyboardButton(text="📊 Статистика системы", callback_data="admin:stats")],
@@ -123,6 +124,141 @@ def get_admin_dashboard_keyboard(forwarding_enabled: bool = True) -> InlineKeybo
         [InlineKeyboardButton(text="⏩ Сгенерировать FULL отчет (тест)", callback_data="admin_fastforward")]
     ]
     return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+# ==========================================
+# SUPERADMIN BROADCAST KEYBOARDS
+# ==========================================
+
+def get_broadcast_main_menu_keyboard() -> InlineKeyboardMarkup:
+    """Broadcast manager main menu."""
+    buttons = [
+        [InlineKeyboardButton(text="➕ Создать новую рассылку", callback_data="broadcast:create")],
+        [InlineKeyboardButton(text="🗄 Архив рассылок", callback_data="broadcast:archive:1")],
+        [InlineKeyboardButton(text="🔙 В главное админ-меню", callback_data="admin:menu")]
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def get_broadcast_media_skip_keyboard() -> InlineKeyboardMarkup:
+    """Step 1: Skip media button or cancel."""
+    buttons = [
+        [InlineKeyboardButton(text="⏩ Без медиа (только текст)", callback_data="broadcast:skip_media")],
+        [InlineKeyboardButton(text="❌ Отмена", callback_data="broadcast:cancel")]
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def get_broadcast_button_skip_keyboard() -> InlineKeyboardMarkup:
+    """Step 3: Skip button or cancel."""
+    buttons = [
+        [InlineKeyboardButton(text="⏩ Без кнопки", callback_data="broadcast:skip_button")],
+        [InlineKeyboardButton(text="❌ Отмена", callback_data="broadcast:cancel")]
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def get_broadcast_cancel_keyboard() -> InlineKeyboardMarkup:
+    """Cancel button for text/URL input."""
+    buttons = [
+        [InlineKeyboardButton(text="❌ Отмена", callback_data="broadcast:cancel")]
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def get_broadcast_summary_keyboard(broadcast_id: str) -> InlineKeyboardMarkup:
+    """Summary keyboard after info collection."""
+    buttons = [
+        [InlineKeyboardButton(text="🧪 ТЕСТ (отправить админам)", callback_data=f"broadcast:test:{broadcast_id}")],
+        [
+            InlineKeyboardButton(text="✏️ Редактировать", callback_data=f"broadcast:edit:{broadcast_id}"),
+            InlineKeyboardButton(text="🚀 В ЭФИР", callback_data=f"broadcast:confirm_launch:{broadcast_id}")
+        ],
+        [InlineKeyboardButton(text="🗑 УДАЛИТЬ", callback_data=f"broadcast:delete:{broadcast_id}")],
+        [InlineKeyboardButton(text="🔙 В меню рассылок", callback_data="admin:broadcast:menu")]
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def get_broadcast_test_action_keyboard(
+    broadcast_id: str,
+    button_text: Optional[str] = None,
+    button_url: Optional[str] = None
+) -> InlineKeyboardMarkup:
+    """
+    Inline keyboard placed directly under TEST message sent to admins.
+    Shows the user's inline button (if present), followed by Edit, Go Live, and Delete controls.
+    """
+    buttons = []
+    if button_text and button_url:
+        buttons.append([InlineKeyboardButton(text=button_text, url=button_url)])
+    
+    buttons.append([
+        InlineKeyboardButton(text="✏️ Редактировать", callback_data=f"broadcast:edit:{broadcast_id}"),
+        InlineKeyboardButton(text="🚀 В ЭФИР", callback_data=f"broadcast:confirm_launch:{broadcast_id}")
+    ])
+    buttons.append([
+        InlineKeyboardButton(text="🗑 УДАЛИТЬ", callback_data=f"broadcast:delete:{broadcast_id}")
+    ])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def get_broadcast_confirm_launch_keyboard(broadcast_id: str) -> InlineKeyboardMarkup:
+    """Confirmation modal before live mass broadcast."""
+    buttons = [
+        [InlineKeyboardButton(text="🚀 ДА, ЗАПУСТИТЬ В ЭФИР!", callback_data=f"broadcast:launch:{broadcast_id}")],
+        [InlineKeyboardButton(text="❌ Отмена", callback_data=f"broadcast:view:{broadcast_id}")]
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def get_broadcast_archive_keyboard(broadcasts: list, page: int = 1, total_pages: int = 1) -> InlineKeyboardMarkup:
+    """List of broadcasts in archive with pagination."""
+    buttons = []
+    for b in broadcasts:
+        if b.status == "SENT":
+            status_icon = "🟢"
+            status_text = "Отправлена"
+        elif b.status == "IN_PROGRESS":
+            status_icon = "🔵"
+            status_text = "В эфире"
+        else:
+            status_icon = "🟡"
+            status_text = "Черновик"
+        
+        date_str = b.created_at.strftime("%d.%m %H:%M") if b.created_at else ""
+        preview_text = (b.text or "").replace("\n", " ")[:20]
+        label = f"{status_icon} [{date_str}] {status_text} | {preview_text}..."
+        buttons.append([InlineKeyboardButton(text=label, callback_data=f"broadcast:view:{b.id}")])
+
+    # Pagination row
+    if total_pages > 1:
+        nav_row = []
+        if page > 1:
+            nav_row.append(InlineKeyboardButton(text="⬅️ Назад", callback_data=f"broadcast:archive:{page-1}"))
+        nav_row.append(InlineKeyboardButton(text=f"{page}/{total_pages}", callback_data="noop"))
+        if page < total_pages:
+            nav_row.append(InlineKeyboardButton(text="Вперёд ➡️", callback_data=f"broadcast:archive:{page+1}"))
+        buttons.append(nav_row)
+
+    buttons.append([InlineKeyboardButton(text="➕ Создать новую рассылку", callback_data="broadcast:create")])
+    buttons.append([InlineKeyboardButton(text="🔙 В меню рассылок", callback_data="admin:broadcast:menu")])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def get_broadcast_archive_item_keyboard(broadcast_id: str) -> InlineKeyboardMarkup:
+    """Item details view inside archive."""
+    buttons = [
+        [InlineKeyboardButton(text="🧪 ТЕСТ (отправить админам)", callback_data=f"broadcast:test:{broadcast_id}")],
+        [
+            InlineKeyboardButton(text="✏️ Редактировать", callback_data=f"broadcast:edit:{broadcast_id}"),
+            InlineKeyboardButton(text="🚀 Повторить рассылку (В ЭФИР)", callback_data=f"broadcast:confirm_launch:{broadcast_id}")
+        ],
+        [InlineKeyboardButton(text="🗑 Удалить из архива", callback_data=f"broadcast:delete:{broadcast_id}")],
+        [InlineKeyboardButton(text="🔙 Назад в архив", callback_data="broadcast:archive:1")]
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
 
 
 def get_promo_menu_keyboard() -> InlineKeyboardMarkup:
