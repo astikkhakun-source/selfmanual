@@ -231,7 +231,7 @@ if __name__ == "__main__":
     parser.add_argument("--file", type=str, help="Path to text file with message", default=None)
     parser.add_argument("--text", type=str, help="Message text (HTML formatted)", default=None)
     parser.add_argument("--photo", type=str, help="Path to photo file or Telegram file_id", default=None)
-    parser.add_argument("--btn-text", type=str, help="Inline button title", default=None)
+    parser.add_argument("--btn-text", type=str, help="Inline button title (plain text, max 64 chars, recommended 15-35 chars)", default=None)
     parser.add_argument("--btn-url", type=str, help="Inline button destination URL", default=None)
     parser.add_argument("--split", action="store_true", help="Force separate messages for photo and text")
     parser.add_argument("--yes", "-y", action="store_true", help="Skip confirmation prompt for broadcast")

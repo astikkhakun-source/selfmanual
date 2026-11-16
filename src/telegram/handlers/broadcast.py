@@ -215,7 +215,12 @@ async def process_text_input(message: Message, state: FSMContext):
     prompt = (
         "✅ <b>Текст принят!</b>\n\n"
         "🔘 <b>ШАГ 3 ИЗ 3: ИНЛАЙН-КНОПКА (НАЗВАНИЕ)</b>\n\n"
-        "Введите текст для кнопки (например: <code>Перейти на сайт 👉</code> или <code>Записаться на курс</code>).\n\n"
+        "Введите текст, который будет написан на кнопке (например: <code>Перейти на сайт 👉</code> или <code>Записаться на курс</code>).\n\n"
+        "📏 <b>Лимиты и правила для названия кнопки:</b>\n"
+        "• <b>Длина:</b> максимум <b>до 64 символов</b> (жесткое ограничение Telegram Bot API).\n"
+        "• <b>Оптимум:</b> рекомендуем <b>15–35 символов</b>, чтобы название красиво помещалось на экранах любых смартфонов и не обрезалось троеточием <code>...</code>\n"
+        "• <b>Символы:</b> разрешены любые буквы, цифры, знаки и эмодзи (👉, 🚀, 💎, 🔗).\n"
+        "• <b>Форматирование:</b> только простой текст — HTML-теги (<code>&lt;b&gt;</code>, <code>&lt;a&gt;</code>) и переносы строк внутри кнопки не работают.\n\n"
         "Если кнопка не нужна, нажмите <b>«⏩ Без кнопки»</b>."
     )
     await message.answer(prompt, parse_mode="HTML", reply_markup=get_broadcast_button_skip_keyboard())
@@ -227,13 +232,34 @@ async def process_text_input(message: Message, state: FSMContext):
 
 @router.message(BroadcastFSM.waiting_for_button_title, F.text)
 async def process_button_title(message: Message, state: FSMContext):
-    """Save button title and ask for URL."""
-    btn_title = message.text.strip()
+    """Save button title with limits check and ask for URL."""
+    btn_title = message.text.strip().replace("\n", " ")
+
+    # Check Telegram API length limit (max 64 characters)
+    if len(btn_title) > 64:
+        warn = (
+            f"⚠️ <b>Слишком длинное название кнопки ({len(btn_title)} символов)!</b>\n\n"
+            "Максимальный лимит Telegram — <b>64 символа</b> (а для красивого отображения на смартфонах без обрезания рекомендуется <b>до 35 символов</b>).\n\n"
+            "Пожалуйста, введите более короткое название для кнопки:"
+        )
+        await message.answer(warn, parse_mode="HTML", reply_markup=get_broadcast_button_skip_keyboard())
+        return
+
+    # Check for HTML tags
+    if "<" in btn_title or ">" in btn_title:
+        warn = (
+            "⚠️ <b>В названии кнопки обнаружены теги!</b>\n\n"
+            "Telegram не поддерживает HTML-разметку внутри кнопок. Название должно быть обычным текстом (эмодзи разрешены).\n\n"
+            "Пожалуйста, отправьте название без символов <code>&lt;</code> и <code>&gt;</code>:"
+        )
+        await message.answer(warn, parse_mode="HTML", reply_markup=get_broadcast_button_skip_keyboard())
+        return
+
     await state.update_data(button_text=btn_title)
     await state.set_state(BroadcastFSM.waiting_for_button_url)
 
     prompt = (
-        f"✅ Название кнопки: <b>{btn_title}</b>\n\n"
+        f"✅ Название кнопки: <b>{btn_title}</b> (длина: {len(btn_title)} симв.)\n\n"
         "🔗 <b>ССЫЛКА ДЛЯ КНОПКИ</b>\n\n"
         "Отправьте ссылку (URL), которая будет открываться при нажатии на кнопку.\n"
         "Например: <code>https://t.me/astihakun</code> или <code>https://selfcode.me</code>"
