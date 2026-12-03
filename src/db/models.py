@@ -210,7 +210,7 @@ class Payment(Base):
     status: Mapped[str] = mapped_column(String(20), default="PENDING")  # PENDING, PAID, FAILED, REFUNDED
     prodamus_order_id: Mapped[Optional[str]] = mapped_column(String(100), unique=True, nullable=True)
     provider_payment_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    payment_method: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    payment_method: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -275,5 +275,21 @@ class BroadcastCampaign(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     created_by: Mapped[Optional["User"]] = relationship("User")
+
+
+class WebhookLog(Base):
+    __tablename__ = "webhook_logs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    provider: Mapped[str] = mapped_column(String(30), default="prodamus", nullable=False)
+    order_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True, index=True)
+    order_num: Mapped[Optional[str]] = mapped_column(String(100), nullable=True, index=True)
+    payment_status: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    payment_type: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    session_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    http_status: Mapped[int] = mapped_column(Integer, nullable=False)
+    result_message: Mapped[str] = mapped_column(Text, nullable=False)
+    payload_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

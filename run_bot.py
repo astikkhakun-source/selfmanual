@@ -28,11 +28,17 @@ async def main():
     # 1. Initialize DB tables & run column migrations
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    for mig_sql in (
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(100);",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN DEFAULT FALSE;",
+        "ALTER TABLE payments ALTER COLUMN payment_method TYPE VARCHAR(255);",
+    ):
         try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(100);"))
-            await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN DEFAULT FALSE;"))
+            async with engine.begin() as conn:
+                await conn.execute(text(mig_sql))
         except Exception as mig_err:
-            logger.info(f"Database migration note: {mig_err}")
+            logger.info(f"Database migration note ({mig_sql}): {mig_err}")
 
     bot = Bot(
         token=settings.TELEGRAM_BOT_TOKEN,
